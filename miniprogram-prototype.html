@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>微光成炬 · 萤火虫认养小程序</title>
+<style>
+/* ===========================
+   设计令牌系统
+=========================== */
+:root {
+  /* 主色调 - 深夜星空 */
+  --color-bg-deep:     #0a0f1e;
+  --color-bg-card:     #111827;
+  --color-bg-surface:  #1a2235;
+  --color-bg-hover:    #1f2d45;
+
+  /* 萤火虫黄绿 */
+  --color-glow:        #c8f536;
+  --color-glow-soft:   #9ed43a;
+  --color-glow-dim:    rgba(200,245,54,0.15);
+  --color-glow-halo:   rgba(200,245,54,0.08);
+
+  /* 语义色 */
+  --color-bronze:      #d4935a;   /* 奠基者 */
+  --color-bronze-bg:   rgba(212,147,90,0.12);
+  --color-gold:        #f4c842;   /* 守望者 */
+  --color-gold-bg:     rgba(244,200,66,0.12);
+  --color-jade:        #36d9a0;   /* 萤光大使 */
+  --color-jade-bg:     rgba(54,217,160,0.12);
+
+  /* 文字 */
+  --color-text-primary:   #e8f0fe;
+  --color-text-secondary: #8e99b5;
+  --color-text-muted:     #4a5572;
+
+  /* 边框 */
+  --color-border:      rgba(200,245,54,0.12);
+  --color-border-soft: rgba(255,255,255,0.06);
+
+  /* 字体 */
+  --font-primary: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+
+  /* 间距 */
+  --space-xs:  4px;
+  --space-sm:  8px;
+  --space-md:  16px;
+  --space-lg:  24px;
+  --space-xl:  32px;
+
+  /* 圆角 */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+
+  /* 阴影 */
+  --shadow-glow: 0 0 20px rgba(200,245,54,0.25);
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
+
+  /* 过渡 */
+  --transition: 0.28s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ===========================
+   基础重置
+=========================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-primary);
+  background: #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* 手机外壳 */
+.phone-shell {
+  width: 375px;
+  height: 812px;
+  background: var(--color-bg-deep);
+  border-radius: 48px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.08), inset 0 0 0 1px rgba(255,255,255,0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 状态栏 */
+.status-bar {
+  height: 44px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+.status-time { font-size: 15px; font-weight: 600; color: var(--color-text-primary); }
+.status-icons { display: flex; gap: 6px; align-items: center; }
+.status-icons svg { width: 16px; height: 16px; fill: var(--color-text-primary); }
+
+/* 顶部导航 */
+.top-nav {
+  padding: 4px var(--space-md) 12px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+.nav-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.logo-icon {
+  width: 32px; height: 32px;
+  background: var(--color-glow-dim);
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.logo-text { font-size: 17px; font-weight: 700; color: var(--color-text-primary); letter-spacing: 0.5px; }
+.logo-text span { color: var(--color-glow); }
+.nav-action {
+  width: 36px; height: 36px;
+  background: var(--color-bg-surface);
+  border-radius: 50%;
+  border: 1px solid var(--color-border-soft);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; cursor: pointer;
+}
+
+/* 页面容器 */
+.pages-container {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 80px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity var(--transition), transform var(--transition);
+  scrollbar-width: none;
+}
+.page::-webkit-scrollbar { display: none; }
+.page.active {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateY(0);
+}
+
+/* 底部导航 */
+.bottom-nav {
+  height: 70px;
+  background: rgba(10,15,30,0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--color-border-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 20;
+  padding-bottom: 6px;
+}
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 8px 20px;
+  border-radius: var(--radius-md);
+  transition: var(--transition);
+  flex: 1;
+}
+.nav-item.active .nav-icon { color: var(--color-glow); filter: drop-shadow(0 0 6px var(--color-glow)); }
+.nav-item.active .nav-label { color: var(--color-glow); }
+.nav-icon { font-size: 22px; color: var(--color-text-muted); transition: var(--transition); }
+.nav-label { font-size: 11px; color: var(--color-text-muted); font-weight: 500; transition: var(--transition); }
+
+/* ===========================
+   通用组件
+=========================== */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.section-title::before {
+  content: '';
+  display: inline-block;
+  width: 3px; height: 14px;
+  background: var(--color-glow);
+  border-radius: 2px;
+}
+.section-more { font-size: 13px; color: var(--color-text-secondary); }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.tag-glow { background: var(--color-glow-dim); color: var(--color-glow); border: 1px solid rgba(200,245,54,0.3); }
+.tag-bronze { background: var(--color-bronze-bg); color: var(--color-bronze); border: 1px solid rgba(212,147,90,0.3); }
+.tag-gold { background: var(--color-gold-bg); color: var(--color-gold); border: 1px solid rgba(244,200,66,0.3); }
+.tag-jade { background: var(--color-jade-bg); color: var(--color-jade); border: 1px solid rgba(54,217,160,0.3); }
+
+/* 萤火虫粒子背景 */
+.firefly-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.ff {
+  position: absolute;
+  width: 3px; height: 3px;
+  background: var(--color-glow);
+  border-radius: 50%;
+  box-shadow: 0 0 6px 2px rgba(200,245,54,0.6);
+  animation: ffloat linear infinite;
+  opacity: 0;
+}
+
+@keyframes ffloat {
+  0%   { transform: translate(0,0) scale(0); opacity: 0; }
+  10%  { opacity: 0.8; transform: scale(1); }
+  45%  { opacity: 0.4; }
+  55%  { opacity: 0.8; }
+  90%  { opacity: 0.3; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+}
+
+/* ===========================
+   PAGE 1 · 地图选地
+=========================== */
+.map-hero {
+  margin: 0 var(--space-md) var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  position: relative;
+}
+.map-area {
+  width: 100%;
+  height: 220px;
+  position: relative;
+  background: linear-gradient(160deg, #0d1f15 0%, #091520 50%, #0a0f1e 100%);
+  overflow: hidden;
+}
+.map-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(200,245,54,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(200,245,54,0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.map-river {
+  position: absolute;
+  bottom: 20px;
+  left: -10px;
+  right: -10px;
+  height: 28px;
+  background: linear-gradient(180deg, rgba(54,130,217,0.3) 0%, rgba(20,60,120,0.5) 100%);
+  border-radius: 4px;
+  filter: blur(2px);
+}
+.map-river::after {
+  content: '～ 小河道 ～';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  font-size: 10px;
+  color: rgba(100,200,255,0.6);
+  letter-spacing: 2px;
+  filter: blur(0);
+}
+.map-trees {
+  position: absolute;
+  top: 0; bottom: 50px; left: 0; right: 0;
+}
+.tree {
+  position: absolute;
+  font-size: 22px;
+  filter: drop-shadow(0 2px 8px rgba(0,100,0,0.6));
+  animation: treeSway 4s ease-in-out infinite;
+}
+@keyframes treeSway { 0%,100%{transform:rotate(-1deg);} 50%{transform:rotate(1deg);} }
+
+/* 地块 */
+.plot {
+  position: absolute;
+  border-radius: var(--radius-sm);
+  border: 2px solid;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  transition: var(--transition);
+  backdrop-filter: blur(4px);
+}
+.plot:hover { transform: scale(1.05); z-index: 5; }
+.plot.villa {
+  width: 64px; height: 48px;
+  background: rgba(212,147,90,0.15);
+  border-color: var(--color-bronze);
+  color: var(--color-bronze);
+}
+.plot.yard {
+  width: 48px; height: 36px;
+  background: rgba(244,200,66,0.12);
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+.plot.apt {
+  width: 34px; height: 28px;
+  background: rgba(200,245,54,0.1);
+  border-color: var(--color-glow);
+  color: var(--color-glow);
+  font-size: 9px;
+}
+.plot.taken {
+  opacity: 0.45;
+  cursor: default;
+  filter: grayscale(0.5);
+}
+.plot.taken::after {
+  content: '已认养';
+  position: absolute;
+  font-size: 9px;
+  background: rgba(0,0,0,0.6);
+  padding: 1px 4px;
+  border-radius: 4px;
+  bottom: 2px;
+  color: rgba(255,255,255,0.6);
+}
+.plot.selected {
+  box-shadow: 0 0 0 3px rgba(200,245,54,0.6), var(--shadow-glow);
+  z-index: 5;
+}
+
+/* 地块脉冲动效 */
+.plot-pulse {
+  position: absolute;
+  width: 8px; height: 8px;
+  background: var(--color-glow);
+  border-radius: 50%;
+  top: 4px; right: 4px;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,100% { transform: scale(1); opacity: 1; box-shadow: 0 0 4px var(--color-glow); }
+  50%      { transform: scale(1.6); opacity: 0.4; }
+}
+
+/* 地图图例 */
+.map-legend {
+  display: flex;
+  gap: var(--space-sm);
+  padding: 12px var(--space-md);
+  border-top: 1px solid var(--color-border-soft);
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 3px;
+  border: 1.5px solid;
+}
+
+/* 地块列表 */
+.plot-list { padding: 0 var(--space-md); }
+.plot-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  margin-bottom: var(--space-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.plot-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+}
+.plot-card.villa-card::before { background: var(--color-bronze); }
+.plot-card.yard-card::before  { background: var(--color-gold); }
+.plot-card.apt-card::before   { background: var(--color-glow); }
+.plot-card:active { transform: scale(0.98); }
+
+.plot-icon {
+  width: 48px; height: 48px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+.plot-info { flex: 1; }
+.plot-name { font-size: 15px; font-weight: 700; color: var(--color-text-primary); margin-bottom: 4px; }
+.plot-meta { font-size: 12px; color: var(--color-text-secondary); display: flex; gap: 8px; flex-wrap: wrap; }
+.plot-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.plot-price { font-size: 13px; font-weight: 700; color: var(--color-glow); }
+.btn-adopt {
+  padding: 6px 14px;
+  background: var(--color-glow);
+  color: #0a0f1e;
+  border: none;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.btn-adopt:active { transform: scale(0.95); }
+.btn-adopted {
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 100px;
+  font-size: 12px;
+  cursor: default;
+}
+
+/* 统计横幅 */
+.stat-banner {
+  margin: 0 var(--space-md) var(--space-md);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  display: flex;
+  justify-content: space-around;
+}
+.stat-item { text-align: center; }
+.stat-num {
+  font-size: 22px; font-weight: 800;
+  color: var(--color-glow);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-label { font-size: 11px; color: var(--color-text-secondary); }
+
+/* ===========================
+   PAGE 2 · 科普日记
+=========================== */
+.diary-hero {
+  margin: 0 var(--space-md) var(--space-md);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: linear-gradient(135deg, #0d2318 0%, #0a1f2e 60%, #0a0f1e 100%);
+  border: 1px solid var(--color-border);
+  padding: var(--space-lg) var(--space-md);
+  position: relative;
+}
+.diary-hero-fireflies {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.diary-ff {
+  position: absolute;
+  width: 4px; height: 4px;
+  background: var(--color-glow);
+  border-radius: 50%;
+  box-shadow: 0 0 8px 3px rgba(200,245,54,0.5);
+  animation: ffblink 3s ease-in-out infinite;
+}
+@keyframes ffblink { 0%,100%{opacity:0.1} 50%{opacity:1} }
+
+.hero-label {
+  font-size: 12px;
+  color: var(--color-glow-soft);
+  font-weight: 600;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+  position: relative;
+  z-index: 1;
+}
+.hero-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+  position: relative;
+  z-index: 1;
+}
+.hero-subtitle {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  position: relative;
+  z-index: 1;
+}
+.hero-progress {
+  margin-top: var(--space-md);
+  position: relative;
+  z-index: 1;
+}
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-bottom: 6px;
+}
+.progress-bar {
+  height: 6px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 100px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-glow-soft), var(--color-glow));
+  border-radius: 100px;
+  box-shadow: 0 0 8px var(--color-glow);
+  transition: width 1s ease;
+}
+
+/* 分类筛选 */
+.filter-row {
+  display: flex;
+  gap: var(--space-sm);
+  padding: 0 var(--space-md) var(--space-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-chip {
+  padding: 7px 16px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--transition);
+  border: 1.5px solid var(--color-border-soft);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-surface);
+}
+.filter-chip.active {
+  background: var(--color-glow-dim);
+  border-color: var(--color-glow);
+  color: var(--color-glow);
+}
+
+/* 日记卡 */
+.diary-list { padding: 0 var(--space-md); }
+.diary-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: var(--space-md);
+  transition: var(--transition);
+  cursor: pointer;
+}
+.diary-card:active { transform: scale(0.99); }
+.diary-img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  background: linear-gradient(135deg, #0d2318, #091f1a, #071520);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 60px;
+  position: relative;
+  overflow: hidden;
+}
+.diary-img-overlay {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 60px;
+  background: linear-gradient(0deg, var(--color-bg-card), transparent);
+}
+.diary-body { padding: var(--space-md); }
+.diary-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: 8px;
+}
+.diary-date { font-size: 12px; color: var(--color-text-muted); }
+.diary-title { font-size: 15px; font-weight: 700; color: var(--color-text-primary); margin-bottom: 6px; line-height: 1.4; }
+.diary-desc { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
+.diary-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--space-md) var(--space-md);
+  border-top: 1px solid var(--color-border-soft);
+  margin-top: var(--space-sm);
+}
+.diary-reactions {
+  display: flex;
+  gap: var(--space-md);
+}
+.reaction-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.reaction-btn:active { transform: scale(1.2); }
+.diary-more { font-size: 13px; color: var(--color-glow); }
+
+/* 知识卡横向滚动 */
+.knowledge-scroll {
+  display: flex;
+  gap: var(--space-sm);
+  padding: 0 var(--space-md) var(--space-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.knowledge-scroll::-webkit-scrollbar { display: none; }
+.know-card {
+  flex-shrink: 0;
+  width: 140px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-md) var(--space-sm);
+  text-align: center;
+}
+.know-emoji { font-size: 28px; margin-bottom: 6px; }
+.know-title { font-size: 13px; font-weight: 700; color: var(--color-text-primary); margin-bottom: 4px; }
+.know-desc { font-size: 11px; color: var(--color-text-secondary); line-height: 1.5; }
+
+/* ===========================
+   PAGE 3 · 电子证书
+=========================== */
+.cert-switch {
+  display: flex;
+  margin: 0 var(--space-md) var(--space-md);
+  background: var(--color-bg-surface);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  border: 1px solid var(--color-border-soft);
+}
+.cert-tab {
+  flex: 1;
+  text-align: center;
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.cert-tab.active-bronze { background: var(--color-bronze-bg); color: var(--color-bronze); }
+.cert-tab.active-gold   { background: var(--color-gold-bg);   color: var(--color-gold); }
+.cert-tab.active-jade   { background: var(--color-jade-bg);   color: var(--color-jade); }
+
+/* 证书卡 */
+.cert-display {
+  margin: 0 var(--space-md) var(--space-md);
+  position: relative;
+}
+
+.cert-card {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  position: relative;
+  display: none;
+  box-shadow: var(--shadow-card);
+}
+.cert-card.show { display: block; }
+
+/* 奠基者证书 - 深夜蓝·星光 */
+.cert-bronze {
+  background: linear-gradient(160deg, #0d1428 0%, #162040 40%, #0a1525 100%);
+  border: 1.5px solid rgba(212,147,90,0.35);
+  padding: var(--space-xl) var(--space-lg);
+  min-height: 340px;
+}
+.cert-bronze .cert-bg-deco {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.star {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: #fff;
+  border-radius: 50%;
+  animation: twinkle 3s ease-in-out infinite;
+}
+@keyframes twinkle { 0%,100%{opacity:0.2;} 50%{opacity:1;} }
+.cert-bronze .cert-watermark {
+  position: absolute;
+  bottom: 20px; right: 20px;
+  font-size: 80px;
+  opacity: 0.04;
+  filter: blur(1px);
+}
+
+/* 守望者证书 - 暖金·萤光流动 */
+.cert-gold {
+  background: linear-gradient(160deg, #1a1205 0%, #261a06 40%, #1a1408 100%);
+  border: 1.5px solid rgba(244,200,66,0.4);
+  padding: var(--space-xl) var(--space-lg);
+  min-height: 340px;
+}
+.cert-gold .gold-flow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.gold-particle {
+  position: absolute;
+  width: 3px; height: 3px;
+  background: var(--color-gold);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--color-gold);
+  animation: goldFloat linear infinite;
+  opacity: 0;
+}
+@keyframes goldFloat {
+  0%   { opacity: 0; transform: translateY(0) scale(0); }
+  20%  { opacity: 0.8; transform: scale(1); }
+  80%  { opacity: 0.4; }
+  100% { opacity: 0; transform: translateY(-120px) scale(0.5); }
+}
+
+/* 萤光大使 - 翡翠绿·荧光满溢 */
+.cert-jade {
+  background: linear-gradient(160deg, #071a12 0%, #0d2218 40%, #0a1a14 100%);
+  border: 1.5px solid rgba(54,217,160,0.4);
+  padding: var(--space-xl) var(--space-lg);
+  min-height: 340px;
+}
+.cert-jade .jade-glow-ring {
+  position: absolute;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(54,217,160,0.15) 0%, transparent 70%);
+  top: -60px; right: -60px;
+  pointer-events: none;
+}
+
+/* 证书通用内容 */
+.cert-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-md);
+  position: relative;
+  z-index: 1;
+}
+.cert-org { font-size: 11px; color: var(--color-text-secondary); letter-spacing: 1px; margin-bottom: 4px; }
+.cert-headline { font-size: 20px; font-weight: 800; color: var(--color-text-primary); letter-spacing: 2px; }
+.cert-seal {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  position: relative;
+}
+.cert-seal::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px dashed;
+  opacity: 0.6;
+  animation: sealRotate 8s linear infinite;
+}
+@keyframes sealRotate { to { transform: rotate(360deg); } }
+.seal-bronze { background: var(--color-bronze-bg); border: 1px solid var(--color-bronze); }
+.seal-bronze::after { border-color: var(--color-bronze); }
+.seal-gold { background: var(--color-gold-bg); border: 1px solid var(--color-gold); }
+.seal-gold::after { border-color: var(--color-gold); }
+.seal-jade { background: var(--color-jade-bg); border: 1px solid var(--color-jade); }
+.seal-jade::after { border-color: var(--color-jade); }
+
+.cert-divider {
+  height: 1px;
+  margin-bottom: var(--space-md);
+  position: relative;
+  z-index: 1;
+}
+.cert-divider-bronze { background: linear-gradient(90deg, transparent, var(--color-bronze), transparent); opacity: 0.4; }
+.cert-divider-gold   { background: linear-gradient(90deg, transparent, var(--color-gold), transparent); opacity: 0.4; }
+.cert-divider-jade   { background: linear-gradient(90deg, transparent, var(--color-jade), transparent); opacity: 0.4; }
+
+.cert-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+  position: relative;
+  z-index: 1;
+}
+.cert-field { }
+.cert-field-label { font-size: 11px; color: var(--color-text-muted); margin-bottom: 3px; letter-spacing: 0.5px; }
+.cert-field-value { font-size: 14px; font-weight: 700; color: var(--color-text-primary); }
+.cert-field-value.bronze-v { color: var(--color-bronze); }
+.cert-field-value.gold-v   { color: var(--color-gold); }
+.cert-field-value.jade-v   { color: var(--color-jade); }
+
+.cert-qr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  padding-top: var(--space-md);
+  margin-top: var(--space-sm);
+  position: relative;
+  z-index: 1;
+}
+.cert-qr {
+  width: 52px; height: 52px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px;
+}
+.cert-verify { font-size: 11px; color: var(--color-text-muted); line-height: 1.5; }
+.cert-verify strong { display: block; color: var(--color-text-secondary); margin-bottom: 2px; }
+
+/* 进度板块 */
+.progress-stages {
+  margin: 0 var(--space-md) var(--space-md);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+}
+.stages-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-md);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stage-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: 14px;
+  position: relative;
+}
+.stage-row:last-child { margin-bottom: 0; }
+.stage-row::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 36px;
+  bottom: -14px;
+  width: 2px;
+  background: var(--color-border-soft);
+}
+.stage-row:last-child::before { display: none; }
+.stage-dot {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+.stage-dot.done-bronze { background: var(--color-bronze-bg); border: 2px solid var(--color-bronze); }
+.stage-dot.done-gold   { background: var(--color-gold-bg);   border: 2px solid var(--color-gold); }
+.stage-dot.locked      { background: var(--color-bg-surface); border: 2px solid var(--color-border-soft); filter: grayscale(1); opacity: 0.5; }
+.stage-info { flex: 1; }
+.stage-name { font-size: 14px; font-weight: 700; color: var(--color-text-primary); }
+.stage-cond { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.stage-status { font-size: 12px; font-weight: 600; }
+.status-done   { color: var(--color-glow); }
+.status-active { color: var(--color-gold); }
+.status-lock   { color: var(--color-text-muted); }
+
+/* 分享按钮 */
+.share-section {
+  margin: 0 var(--space-md) var(--space-md);
+}
+.btn-share {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--color-glow-soft), var(--color-glow));
+  color: #0a0f1e;
+  border: none;
+  border-radius: var(--radius-lg);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: var(--transition);
+  box-shadow: 0 4px 24px rgba(200,245,54,0.3);
+  letter-spacing: 0.5px;
+}
+.btn-share:active { transform: scale(0.98); box-shadow: 0 2px 12px rgba(200,245,54,0.2); }
+.share-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: 10px;
+  line-height: 1.6;
+}
+
+/* 通知弹窗 */
+.toast {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: rgba(200,245,54,0.15);
+  border: 1px solid rgba(200,245,54,0.4);
+  backdrop-filter: blur(16px);
+  padding: 10px 20px;
+  border-radius: 100px;
+  font-size: 13px;
+  color: var(--color-glow);
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transition: all 0.3s ease;
+  z-index: 100;
+  pointer-events: none;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* 选地弹窗 */
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition);
+}
+.modal-overlay.show { opacity: 1; pointer-events: all; }
+.modal-sheet {
+  width: 100%;
+  background: var(--color-bg-card);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  padding: var(--space-lg);
+  transform: translateY(100%);
+  transition: transform var(--transition);
+  border-top: 1px solid var(--color-border);
+}
+.modal-overlay.show .modal-sheet { transform: translateY(0); }
+.modal-handle {
+  width: 40px; height: 4px;
+  background: var(--color-border-soft);
+  border-radius: 2px;
+  margin: 0 auto var(--space-lg);
+}
+.modal-plot-name { font-size: 20px; font-weight: 800; color: var(--color-text-primary); margin-bottom: 4px; }
+.modal-plot-sub  { font-size: 13px; color: var(--color-text-secondary); margin-bottom: var(--space-md); }
+.modal-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--color-border-soft); }
+.modal-row:last-of-type { border-bottom: none; }
+.modal-key { font-size: 13px; color: var(--color-text-secondary); }
+.modal-val { font-size: 13px; font-weight: 700; color: var(--color-text-primary); }
+.btn-confirm {
+  width: 100%;
+  padding: 14px;
+  background: var(--color-glow);
+  color: #0a0f1e;
+  border: none;
+  border-radius: var(--radius-lg);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: var(--space-md);
+  transition: var(--transition);
+}
+.btn-cancel {
+  width: 100%;
+  padding: 12px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: var(--space-sm);
+  transition: var(--transition);
+}
+</style>
+</head>
+<body>
+
+<!-- 萤火虫粒子背景 -->
+<div class="firefly-bg" id="fireflyBg"></div>
+
+<div class="phone-shell">
+
+  <!-- 状态栏 -->
+  <div class="status-bar">
+    <div class="status-time">11:56</div>
+    <div class="status-icons">
+      <svg viewBox="0 0 16 16"><path d="M14 6a6 6 0 0 0-12 0c0 3.5 6 9 6 9s6-5.5 6-9zm-6 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+      <svg viewBox="0 0 16 16"><path d="M11.5 2.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1v-.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5v.5h1z"/></svg>
+    </div>
+  </div>
+
+  <!-- 顶部导航 -->
+  <div class="top-nav">
+    <div class="nav-title-row">
+      <div class="nav-logo">
+        <div class="logo-icon">🌿</div>
+        <div class="logo-text">微光<span>成炬</span></div>
+      </div>
+      <div class="nav-action">🔔</div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 地块详情弹窗 -->
+  <div class="modal-overlay" id="plotModal" onclick="closePlotModal(event)">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-plot-name" id="modalName">萤火虫别墅 · A1号</div>
+      <div class="modal-plot-sub" id="modalSub">首排沿河·最佳观萤位</div>
+      <div class="modal-row"><span class="modal-key">地块编号</span><span class="modal-val" id="modalNo">No.001</span></div>
+      <div class="modal-row"><span class="modal-key">地块面积</span><span class="modal-val" id="modalSize">10㎡</span></div>
+      <div class="modal-row"><span class="modal-key">地块位置</span><span class="modal-val">广州岑卜村萤火虫森林</span></div>
+      <div class="modal-row"><span class="modal-key">认养期限</span><span class="modal-val">1年</span></div>
+      <div class="modal-row"><span class="modal-key">认养权益</span><span class="modal-val">电子证书 + 专属木牌</span></div>
+      <button class="btn-confirm" onclick="confirmAdopt()">✨ 立即认养，获得奠基者证书</button>
+      <button class="btn-cancel" onclick="closeModal()">暂不认养</button>
+    </div>
+  </div>
+
+  <!-- 页面区域 -->
+  <div class="pages-container">
+
+    <!-- ============ PAGE 1 地图选地 ============ -->
+    <div class="page active" id="page-map">
+
+      <!-- 统计 -->
+      <div class="stat-banner">
+        <div class="stat-item">
+          <div class="stat-num">10</div>
+          <div class="stat-label">总地块数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" style="color:var(--color-bronze)">3</div>
+          <div class="stat-label">已认养</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" style="color:var(--color-jade)">7</div>
+          <div class="stat-label">剩余可认养</div>
+        </div>
+      </div>
+
+      <!-- 地图 -->
+      <div class="map-hero">
+        <div class="map-area">
+          <div class="map-grid"></div>
+          <!-- 树木 -->
+          <div class="map-trees">
+            <div class="tree" style="top:15%;left:8%;">🌳</div>
+            <div class="tree" style="top:5%;left:25%;animation-delay:0.5s">🌲</div>
+            <div class="tree" style="top:20%;left:45%;">🌳</div>
+            <div class="tree" style="top:8%;left:62%;animation-delay:1s">🌲</div>
+            <div class="tree" style="top:15%;left:78%;">🌳</div>
+            <div class="tree" style="top:25%;left:88%;animation-delay:1.5s">🌲</div>
+          </div>
+          <!-- 河道 -->
+          <div class="map-river"></div>
+          <!-- 地块 part1（腐植区沿河） -->
+          <div class="plot villa taken" style="left:5%;top:40%;" onclick="openPlotModal('萤火虫别墅·A1号','沿河首席·已被认养','No.001','10㎡')">
+            <span>🏡</span><span>A1</span>
+          </div>
+          <div class="plot villa" style="left:22%;top:40%;" onclick="openPlotModal('萤火虫别墅·A2号','沿河黄金位·最佳观萤','No.002','10㎡')">
+            <div class="plot-pulse"></div>
+            <span>🏡</span><span>A2</span>
+          </div>
+          <!-- 地块 part2 -->
+          <div class="plot yard taken" style="left:40%;top:38%;" onclick="openPlotModal('萤火虫小院·B1号','居中位置·双面通透','No.003','5㎡')">
+            <span>🌿</span><span>B1</span>
+          </div>
+          <div class="plot yard" style="left:52%;top:42%;" onclick="openPlotModal('萤火虫小院·B2号','树荫遮蔽·保湿佳','No.004','5㎡')">
+            <div class="plot-pulse"></div>
+            <span>🌿</span><span>B2</span>
+          </div>
+          <div class="plot yard" style="left:64%;top:38%;" onclick="openPlotModal('萤火虫小院·B3号','林中腹地·幽静','No.005','5㎡')">
+            <div class="plot-pulse"></div>
+            <span>🌿</span><span>B3</span>
+          </div>
+          <!-- 公寓地块 -->
+          <div class="plot apt taken" style="left:30%;top:60%;" onclick="openPlotModal('萤火虫公寓·C1号','小巧玲珑·性价比高','No.006','2㎡')">
+            <span>C1</span>
+          </div>
+          <div class="plot apt" style="left:42%;top:62%;" onclick="openPlotModal('萤火虫公寓·C2号','腐叶丰富·萤虫多','No.007','2㎡')">
+            <div class="plot-pulse"></div>
+            <span>C2</span>
+          </div>
+          <div class="plot apt" style="left:54%;top:60%;" onclick="openPlotModal('萤火虫公寓·C3号','光线昏暗·适宜栖息','No.008','2㎡')">
+            <div class="plot-pulse"></div>
+            <span>C3</span>
+          </div>
+          <div class="plot apt" style="left:66%;top:62%;" onclick="openPlotModal('萤火虫公寓·C4号','靠近石板路·易到达','No.009','2㎡')">
+            <div class="plot-pulse"></div>
+            <span>C4</span>
+          </div>
+          <div class="plot apt" style="left:78%;top:60%;" onclick="openPlotModal('萤火虫公寓·C5号','最深处·最多萤火虫','No.010','2㎡')">
+            <div class="plot-pulse"></div>
+            <span>C5</span>
+          </div>
+        </div>
+        <!-- 图例 -->
+        <div class="map-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(212,147,90,0.15);border-color:var(--color-bronze)"></div>
+            <span>别墅 10㎡</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(244,200,66,0.12);border-color:var(--color-gold)"></div>
+            <span>小院 5㎡</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(200,245,54,0.1);border-color:var(--color-glow)"></div>
+            <span>公寓 2㎡</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.2);opacity:0.5;"></div>
+            <span>已认养</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 地块列表 -->
+      <div class="section-header">
+        <div class="section-title">可选地块</div>
+        <div class="section-more">仅剩 7 块 ›</div>
+      </div>
+
+      <div class="plot-list">
+        <div class="plot-card villa-card" onclick="openPlotModal('萤火虫别墅·A2号','沿河黄金位·最佳观萤视野','No.002','10㎡')">
+          <div class="plot-icon" style="background:var(--color-bronze-bg);">🏡</div>
+          <div class="plot-info">
+            <div class="plot-name">萤火虫别墅 · A2号</div>
+            <div class="plot-meta">
+              <span class="tag tag-bronze">10㎡</span>
+              <span>沿河·最佳观萤位</span>
+            </div>
+          </div>
+          <div class="plot-status">
+            <div class="plot-price">No.002</div>
+            <button class="btn-adopt" onclick="event.stopPropagation();openPlotModal('萤火虫别墅·A2号','沿河黄金位·最佳观萤视野','No.002','10㎡')">认养</button>
+          </div>
+        </div>
+
+        <div class="plot-card yard-card" onclick="openPlotModal('萤火虫小院·B2号','树荫遮蔽·保湿佳','No.004','5㎡')">
+          <div class="plot-icon" style="background:var(--color-gold-bg);">🌿</div>
+          <div class="plot-info">
+            <div class="plot-name">萤火虫小院 · B2号</div>
+            <div class="plot-meta">
+              <span class="tag tag-gold">5㎡</span>
+              <span>林中 · 树荫遮蔽</span>
+            </div>
+          </div>
+          <div class="plot-status">
+            <div class="plot-price">No.004</div>
+            <button class="btn-adopt" onclick="event.stopPropagation();openPlotModal('萤火虫小院·B2号','树荫遮蔽·保湿佳','No.004','5㎡')">认养</button>
+          </div>
+        </div>
+
+        <div class="plot-card apt-card" onclick="openPlotModal('萤火虫公寓·C2号','腐叶丰富·萤虫多','No.007','2㎡')">
+          <div class="plot-icon" style="background:var(--color-glow-dim);">✨</div>
+          <div class="plot-info">
+            <div class="plot-name">萤火虫公寓 · C2号</div>
+            <div class="plot-meta">
+              <span class="tag tag-glow">2㎡</span>
+              <span>腐叶丰富 · 栖息佳</span>
+            </div>
+          </div>
+          <div class="plot-status">
+            <div class="plot-price">No.007</div>
+            <button class="btn-adopt" onclick="event.stopPropagation();openPlotModal('萤火虫公寓·C2号','腐叶丰富·萤虫多','No.007','2㎡')">认养</button>
+          </div>
+        </div>
+
+        <div class="plot-card villa-card" style="opacity:0.5;cursor:default;">
+          <div class="plot-icon" style="background:rgba(255,255,255,0.05);filter:grayscale(1)">🏡</div>
+          <div class="plot-info">
+            <div class="plot-name">萤火虫别墅 · A1号</div>
+            <div class="plot-meta"><span>已认养 · 首席沿河位</span></div>
+          </div>
+          <div class="plot-status">
+            <span class="btn-adopted">已认养</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-map -->
+
+    <!-- ============ PAGE 2 科普日记 ============ -->
+    <div class="page" id="page-diary">
+
+      <!-- Hero -->
+      <div class="diary-hero">
+        <div class="diary-hero-fireflies">
+          <div class="diary-ff" style="left:15%;top:20%;animation-delay:0s;"></div>
+          <div class="diary-ff" style="left:35%;top:60%;animation-delay:1s;"></div>
+          <div class="diary-ff" style="left:60%;top:30%;animation-delay:2s;"></div>
+          <div class="diary-ff" style="left:80%;top:70%;animation-delay:0.5s;"></div>
+          <div class="diary-ff" style="left:50%;top:50%;animation-delay:1.5s;"></div>
+        </div>
+        <div class="hero-label">🌿 GROWTH DIARY</div>
+        <div class="hero-title">岑卜村·5月生长日记</div>
+        <div class="hero-subtitle">首批萤火虫幼虫孵化倒计时 · 12天</div>
+        <div class="hero-progress">
+          <div class="progress-label">
+            <span>孵化进度</span>
+            <span style="color:var(--color-glow)">68%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:68%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 筛选 -->
+      <div class="filter-row">
+        <div class="filter-chip active" onclick="filterChip(this)">全部</div>
+        <div class="filter-chip" onclick="filterChip(this)">🪲 生态观察</div>
+        <div class="filter-chip" onclick="filterChip(this)">🔬 科学知识</div>
+        <div class="filter-chip" onclick="filterChip(this)">📸 现场实录</div>
+        <div class="filter-chip" onclick="filterChip(this)">🛠 工程进展</div>
+      </div>
+
+      <!-- 知识卡横向滚动 -->
+      <div class="section-header">
+        <div class="section-title">萤火虫冷知识</div>
+        <div class="section-more">更多 ›</div>
+      </div>
+      <div class="knowledge-scroll">
+        <div class="know-card">
+          <div class="know-emoji">💡</div>
+          <div class="know-title">发光原理</div>
+          <div class="know-desc">荧光素在酶的作用下氧化发光，效率达95%</div>
+        </div>
+        <div class="know-card">
+          <div class="know-emoji">🌊</div>
+          <div class="know-title">水质指标</div>
+          <div class="know-desc">萤火虫幼虫只能在清洁水源附近生存</div>
+        </div>
+        <div class="know-card">
+          <div class="know-emoji">🦺</div>
+          <div class="know-title">天敌防护</div>
+          <div class="know-desc">光信号中含警戒素，多数捕食者不吃萤火虫</div>
+        </div>
+        <div class="know-card">
+          <div class="know-emoji">🌡️</div>
+          <div class="know-title">最佳温度</div>
+          <div class="know-desc">20-28℃为萤火虫活跃期，雨后最易见</div>
+        </div>
+        <div class="know-card">
+          <div class="know-emoji">📅</div>
+          <div class="know-title">生命周期</div>
+          <div class="know-desc">成虫仅活3-7天，幼虫期长达1年</div>
+        </div>
+      </div>
+
+      <!-- 日记列表 -->
+      <div class="section-header">
+        <div class="section-title">最新日记</div>
+      </div>
+      <div class="diary-list">
+
+        <div class="diary-card">
+          <div class="diary-img">
+            🌿🌙
+            <div class="diary-img-overlay"></div>
+          </div>
+          <div class="diary-body">
+            <div class="diary-meta">
+              <span class="tag tag-glow">📸 现场实录</span>
+              <span class="diary-date">2026·05·15</span>
+            </div>
+            <div class="diary-title">食物站搭建完成！首批螺蛳入住</div>
+            <div class="diary-desc">付新华博士团队今日完成了5个食物投放站的安装，500只螺蛳正式"入住"C区地块。螺蛳是萤火虫幼虫最重要的食物来源之一……</div>
+          </div>
+          <div class="diary-footer">
+            <div class="diary-reactions">
+              <div class="reaction-btn" onclick="toggleLike(this)">🤍 <span>132</span></div>
+              <div class="reaction-btn">💬 <span>28</span></div>
+            </div>
+            <div class="diary-more">阅读全文 ›</div>
+          </div>
+        </div>
+
+        <div class="diary-card">
+          <div class="diary-img" style="background:linear-gradient(135deg,#1a0d28,#0d1a2e)">
+            🌌✨
+            <div class="diary-img-overlay"></div>
+          </div>
+          <div class="diary-body">
+            <div class="diary-meta">
+              <span class="tag tag-bronze">🔬 科学知识</span>
+              <span class="diary-date">2026·05·10</span>
+            </div>
+            <div class="diary-title">为什么萤火虫越来越少了？</div>
+            <div class="diary-desc">光污染、农药、栖息地破坏——三大元凶让全球萤火虫种群数量30年内下降超过40%，我们正在做的事意义重大……</div>
+          </div>
+          <div class="diary-footer">
+            <div class="diary-reactions">
+              <div class="reaction-btn" onclick="toggleLike(this)">🤍 <span>268</span></div>
+              <div class="reaction-btn">💬 <span>54</span></div>
+            </div>
+            <div class="diary-more">阅读全文 ›</div>
+          </div>
+        </div>
+
+        <div class="diary-card">
+          <div class="diary-img" style="background:linear-gradient(135deg,#0d2010,#182808)">
+            🏗️🌿
+            <div class="diary-img-overlay"></div>
+          </div>
+          <div class="diary-body">
+            <div class="diary-meta">
+              <span class="tag tag-jade">🛠 工程进展</span>
+              <span class="diary-date">2026·05·06</span>
+            </div>
+            <div class="diary-title">动工直播回顾 · 100㎡认养区正式开建</div>
+            <div class="diary-desc">5月6日，场地正式动工！本期直播吸引了4.2万人观看，A区两块别墅地块的围栏已完成，石板小径初具雏形……</div>
+          </div>
+          <div class="diary-footer">
+            <div class="diary-reactions">
+              <div class="reaction-btn" onclick="toggleLike(this)">🤍 <span>489</span></div>
+              <div class="reaction-btn">💬 <span>91</span></div>
+            </div>
+            <div class="diary-more">阅读全文 ›</div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /page-diary -->
+
+    <!-- ============ PAGE 3 电子证书 ============ -->
+    <div class="page" id="page-cert">
+
+      <!-- 证书切换 -->
+      <div class="cert-switch">
+        <div class="cert-tab active-bronze" id="tab-bronze" onclick="switchCert('bronze')">🥉 奠基者</div>
+        <div class="cert-tab" id="tab-gold"   onclick="switchCert('gold')">🥈 守望者</div>
+        <div class="cert-tab" id="tab-jade"   onclick="switchCert('jade')">🥇 萤光大使</div>
+      </div>
+
+      <div class="cert-display">
+
+        <!-- 奠基者证书 -->
+        <div class="cert-card cert-bronze show" id="cert-bronze">
+          <div class="cert-bg-deco" id="stars-deco"></div>
+          <div class="cert-watermark">🌟</div>
+          <div class="cert-header">
+            <div>
+              <div class="cert-org">申通快递 × 中华环境保护基金会</div>
+              <div class="cert-headline">奠 基 者</div>
+              <div style="font-size:12px;color:var(--color-bronze);margin-top:4px;font-weight:600;">FOUNDING GUARDIAN</div>
+            </div>
+            <div class="cert-seal seal-bronze">🌟</div>
+          </div>
+          <div class="cert-divider cert-divider-bronze"></div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:16px;line-height:1.7;position:relative;z-index:1;">
+            兹证明此持有者成为「微光成炬」萤火虫保护计划<br>首批认养守护者，共同守护一片萤火虫的家园。
+          </div>
+          <div class="cert-info-grid">
+            <div class="cert-field">
+              <div class="cert-field-label">认养者</div>
+              <div class="cert-field-value">微信用户·小明</div>
+            </div>
+            <div class="cert-field">
+              <div class="cert-field-label">认养编号</div>
+              <div class="cert-field-value bronze-v">No.002</div>
+            </div>
+            <div class="cert-field">
+              <div class="cert-field-label">地块名称</div>
+              <div class="cert-field-value">萤火虫别墅·A2号</div>
+            </div>
+            <div class="cert-field">
+              <div class="cert-field-label">认养日期</div>
+              <div class="cert-field-value">2026.05.18</div>
+            </div>
+          </div>
+          <div class="cert-qr-row">
+            <div>
+              <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:4px;">付新华博士·荣誉签发</div>
+              <div style="font-size:16px;color:var(--color-bronze);font-weight:800;font-style:italic;letter-spacing:1px;">Fu Xinhua 付新华</div>
+            </div>
+            <div class="cert-qr">🔲</div>
+          </div>
+        </div>
+
+        <!-- 守望者证书 -->
+        <div class="cert-card cert-gold" id="cert-gold">
+          <div class="gold-flow" id="gold-particles"></div>
+          <div class="cert-header">
+            <div>
+              <div class="cert-org" style="color:rgba(244,200,66,0.6)">申通快递 × 中华环境保护基金会</div>
+              <div class="cert-headline" style="color:var(--color-gold)">守 望 者</div>
+              <div style="font-size:12px;color:var(--color-gold-soft,#c8a030);margin-top:4px;font-weight:600;">DEDICATED WATCHER</div>
+            </div>
+            <div class="cert-seal seal-gold">🌙</div>
+          </div>
+          <div class="cert-divider cert-divider-gold"></div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:16px;line-height:1.7;position:relative;z-index:1;">
+            持续陪伴认养地块满90天，见证萤火虫栖息地<br>从零到生长，你的守望让黑暗中的微光成为炬火。
+          </div>
+          <div class="cert-info-grid">
+            <div class="cert-field">
+              <div class="cert-field-label">认养者</div>
+              <div class="cert-field-value">微信用户·小明</div>
+            </div>
+            <div class="cert-field">
+              <div class="cert-field-label">认养编号</div>
+              <div class="cert-field-value gold-v">No.002</div>
+            </div>
+            <div class="cert-field">
+              <div class="cert-field-label">守望天数</div>
+              <div class="cert-field-value gold-v">90天 🌙</div>
+            </div>
+            <div class="cert-field">
+              <div class="cert-field-label">地块状态</div>
+              <div class="cert-field-value" style="color:var(--color-jade)">生长中 🌱</div>
+            </div>
+          </div>
+          <div class="cert-qr-row">
+            <div>
+              <div style="font-size:13px;color:rgba(244,200,66,0.6);margin-bottom:4px;">萤光守望 · 荣誉认证</div>
+              <div style="font-size:16px;color:var(--color-gold);font-weight:800;font-style:italic;letter-spacing:1px;">Fu Xinhua 付新华</div>
+            </div>
+            <div class="cert-qr">🔲</div>
+          </div>
+        </div>
+
+        <!-- 萤光大使证书 -->
+        <div class="cert-card cert-jade" id="cert-jade">
+          <div class="jade-glow-ring"></div>
+          <div class="cert-header">
+            <div>
+              <div class="cert-org" style="color:rgba(54,217,160,0.6)">申通快递 × 中华环境保护基金会</div>
+              <div class="cert-headline" style="color:var(--color-jade)">萤 光 大 使</div>
+              <div style="font-size:12px;color:rgba(54,217,160,0.8);margin-top:4px;font-weight:600;">FIREFLY AMBASSADOR</div>
+            </div>
+            <div class="cert-seal seal-jade">✨</div>
+          </div>
+          <div class="cert-divider cert-divider-jade"></div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:16px;line-height:1.7;position:relative;z-index:1;">
+            你不仅守护一片地块，更将微光传递给更多人。<br>感谢你成为「微光成炬」公益使者，荧光满溢。
+          </div>
+          <div class="cert-info-grid">
+            <div class="cert-field">
+              <div class="cert-field-label">大使姓名</div>
+              <div class="cert-field-value">微信用户·小明</div>
+            </div>
+            <div class="cert-field">
+              <div class="cert-field-label">认养编号</div>
+              <div class="cert-field-value jade-v">No.002</div>
+            </div>
+            <div class="cert-field">
+              <div class="cert-field-label">邀请人数</div>
+              <div class="cert-field-value jade-v">3人加入 🌟</div>
+            </div>
+            <div class="cert-field">
+              <div class="cert-field-label">联名守护</div>
+              <div class="cert-field-value" style="color:var(--color-jade)">萤光大家庭</div>
+            </div>
+          </div>
+          <div style="background:rgba(54,217,160,0.08);border:1px solid rgba(54,217,160,0.2);border-radius:10px;padding:10px;margin-bottom:12px;position:relative;z-index:1;">
+            <div style="font-size:11px;color:rgba(54,217,160,0.7);margin-bottom:4px;">联名守护者</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <div style="font-size:13px;color:var(--color-jade);font-weight:600;">小明 👑</div>
+              <div style="font-size:13px;color:var(--color-text-secondary)">+ 晓燕</div>
+              <div style="font-size:13px;color:var(--color-text-secondary)">+ 阿强</div>
+              <div style="font-size:13px;color:var(--color-text-secondary)">+ 小芳</div>
+            </div>
+          </div>
+          <div class="cert-qr-row">
+            <div>
+              <div style="font-size:13px;color:rgba(54,217,160,0.6);margin-bottom:4px;">萤光大使 · 至高荣誉</div>
+              <div style="font-size:16px;color:var(--color-jade);font-weight:800;font-style:italic;letter-spacing:1px;">Fu Xinhua 付新华</div>
+            </div>
+            <div class="cert-qr">🔲</div>
+          </div>
+        </div>
+
+      </div><!-- /cert-display -->
+
+      <!-- 成长进度 -->
+      <div class="progress-stages">
+        <div class="stages-title">🏆 成长阶段</div>
+        <div class="stage-row">
+          <div class="stage-dot done-bronze">🌟</div>
+          <div class="stage-info">
+            <div class="stage-name">奠基者</div>
+            <div class="stage-cond">完成首次认养即解锁</div>
+          </div>
+          <div class="stage-status status-done">✓ 已获得</div>
+        </div>
+        <div class="stage-row">
+          <div class="stage-dot done-gold">🌙</div>
+          <div class="stage-info">
+            <div class="stage-name">守望者</div>
+            <div class="stage-cond">持续关注满 90 天</div>
+          </div>
+          <div class="stage-status status-active">进行中 68/90天</div>
+        </div>
+        <div class="stage-row">
+          <div class="stage-dot locked">✨</div>
+          <div class="stage-info">
+            <div class="stage-name">萤光大使</div>
+            <div class="stage-cond">成功邀请 1 位朋友认养</div>
+          </div>
+          <div class="stage-status status-lock">🔒 未解锁</div>
+        </div>
+      </div>
+
+      <!-- 分享 -->
+      <div class="share-section">
+        <button class="btn-share" onclick="handleShare()">
+          ✨ 生成专属分享卡片
+        </button>
+        <div class="share-hint">
+          分享至小红书 / 朋友圈 · 带话题 #微光成炬<br>
+          让更多人加入，解锁「萤光大使」证书 🌟
+        </div>
+      </div>
+
+    </div><!-- /page-cert -->
+
+  </div><!-- /pages-container -->
+
+  <!-- 底部导航 -->
+  <div class="bottom-nav">
+    <div class="nav-item active" id="nav-map" onclick="switchPage('map')">
+      <div class="nav-icon">🗺️</div>
+      <div class="nav-label">选地</div>
+    </div>
+    <div class="nav-item" id="nav-diary" onclick="switchPage('diary')">
+      <div class="nav-icon">📖</div>
+      <div class="nav-label">日记</div>
+    </div>
+    <div class="nav-item" id="nav-cert" onclick="switchPage('cert')">
+      <div class="nav-icon">🏆</div>
+      <div class="nav-label">证书</div>
+    </div>
+  </div>
+
+</div><!-- /phone-shell -->
+
+<script>
+// ===========================
+// 萤火虫粒子
+// ===========================
+(function initFireflies(){
+  const bg = document.getElementById('fireflyBg');
+  const w = 375, h = 812;
+  for(let i=0;i<18;i++){
+    const el = document.createElement('div');
+    el.className = 'ff';
+    const x = Math.random()*w;
+    const y = Math.random()*h;
+    const tx = (Math.random()-0.5)*160;
+    const ty = (Math.random()-0.7)*200;
+    const dur = 6+Math.random()*8;
+    el.style.cssText = `left:${x}px;top:${y}px;--tx:${tx}px;--ty:${ty}px;animation-duration:${dur}s;animation-delay:${Math.random()*8}s;width:${2+Math.random()*2}px;height:${2+Math.random()*2}px;`;
+    bg.appendChild(el);
+  }
+})();
+
+// ===========================
+// 星星背景（证书用）
+// ===========================
+(function initStars(){
+  const deco = document.getElementById('stars-deco');
+  if(!deco)return;
+  for(let i=0;i<30;i++){
+    const s = document.createElement('div');
+    s.className='star';
+    s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*4}s;animation-duration:${2+Math.random()*3}s;opacity:${0.1+Math.random()*0.4};`;
+    deco.appendChild(s);
+  }
+})();
+
+// 金色粒子（守望者证书）
+(function initGoldParticles(){
+  const c = document.getElementById('gold-particles');
+  if(!c)return;
+  for(let i=0;i<20;i++){
+    const p = document.createElement('div');
+    p.className='gold-particle';
+    p.style.cssText=`left:${Math.random()*100}%;top:${60+Math.random()*40}%;animation-duration:${3+Math.random()*4}s;animation-delay:${Math.random()*5}s;`;
+    c.appendChild(p);
+  }
+})();
+
+// ===========================
+// 页面切换
+// ===========================
+function switchPage(name){
+  ['map','diary','cert'].forEach(n=>{
+    document.getElementById('page-'+n).classList.remove('active');
+    document.getElementById('nav-'+n).classList.remove('active');
+  });
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+}
+
+// ===========================
+// 证书切换
+// ===========================
+let currentCert = 'bronze';
+function switchCert(type){
+  const colors = {bronze:'bronze',gold:'gold',jade:'jade'};
+  const tabs = document.querySelectorAll('.cert-tab');
+  tabs.forEach(t=>{
+    t.classList.remove('active-bronze','active-gold','active-jade');
+  });
+  document.getElementById('tab-'+type).classList.add('active-'+type);
+
+  ['bronze','gold','jade'].forEach(t=>{
+    document.getElementById('cert-'+t).classList.remove('show');
+  });
+  document.getElementById('cert-'+type).classList.add('show');
+  currentCert = type;
+}
+
+// ===========================
+// 地块弹窗
+// ===========================
+let pendingPlot = {};
+function openPlotModal(name, sub, no, size){
+  document.getElementById('modalName').textContent = name;
+  document.getElementById('modalSub').textContent = sub;
+  document.getElementById('modalNo').textContent = no;
+  document.getElementById('modalSize').textContent = size;
+  pendingPlot = {name,no};
+  document.getElementById('plotModal').classList.add('show');
+}
+function closePlotModal(e){
+  if(e.target === document.getElementById('plotModal')) closeModal();
+}
+function closeModal(){
+  document.getElementById('plotModal').classList.remove('show');
+}
+function confirmAdopt(){
+  closeModal();
+  showToast('🌟 认养成功！奠基者证书已生成');
+  setTimeout(()=>{ switchPage('cert'); }, 1200);
+}
+
+// ===========================
+// 筛选交互
+// ===========================
+function filterChip(el){
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ===========================
+// 点赞
+// ===========================
+function toggleLike(btn){
+  const isLiked = btn.innerHTML.includes('❤️');
+  const count = parseInt(btn.querySelector('span').textContent);
+  if(isLiked){
+    btn.innerHTML = '🤍 <span>'+(count-1)+'</span>';
+  } else {
+    btn.innerHTML = '❤️ <span>'+(count+1)+'</span>';
+    btn.style.color = '#ff6b6b';
+    btn.style.transform = 'scale(1.3)';
+    setTimeout(()=>{ btn.style.transform='scale(1)'; btn.style.color=''; }, 200);
+  }
+}
+
+// ===========================
+// 分享
+// ===========================
+function handleShare(){
+  const certNames = {bronze:'奠基者',gold:'守望者',jade:'萤光大使'};
+  showToast('📤 分享卡片已生成！');
+}
+
+// ===========================
+// Toast
+// ===========================
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600);
+}
+</script>
+</body>
+</html>
